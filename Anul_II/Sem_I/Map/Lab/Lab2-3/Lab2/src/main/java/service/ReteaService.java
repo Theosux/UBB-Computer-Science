@@ -3,7 +3,11 @@ package service;
 import domain.Prietenie;
 import domain.Tuple;
 import domain.Utilizator;
+import repository.PagingRepository;
+import repository.PrietenieRepository;
 import repository.Repository;
+import util.paging.Page;
+import util.paging.Pageable;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -18,6 +22,7 @@ import java.util.stream.Collectors;
 
 /**
  * The logic of the social network, the friend lists of the users are rebuilt from the friendships repo
+ * With the database repos, the users and the friends of a user can also be read page by page
  */
 public class ReteaService {
 
@@ -36,7 +41,7 @@ public class ReteaService {
                         Repository<Tuple<Long, Long>, Prietenie> repoPrietenii) {
         this.repoUtilizatori = repoUtilizatori;
         this.repoPrietenii = repoPrietenii;
-        // * la pornire construim reteaua o data: o prietenie cu un utilizator care nu exista opreste aplicatia, ca la Lab3
+        // la pornire construim reteaua o data: o prietenie cu un utilizator care nu exista opreste aplicatia, ca la Lab3
         retea();
     }
 
@@ -49,10 +54,10 @@ public class ReteaService {
      * @throws repository.RepositoryException if the data cannot be read
      */
     private List<Utilizator> retea() {
-        // * din baza de date, fiecare findAll da obiecte noi, fara prieteni, deci legam prieteniile la fiecare citire
+        // din baza de date, fiecare findAll da obiecte noi, fara prieteni, deci legam prieteniile la fiecare citire
         List<Utilizator> utilizatori = repoUtilizatori.stream()
                 .collect(Collectors.toList());
-        // * in memorie si in fisier obiectele raman aceleasi, deci golim listele vechi ca sa nu dublam prietenii
+        // in memorie si in fisier obiectele raman aceleasi, deci golim listele vechi ca sa nu dublam prietenii
         utilizatori.forEach(u -> u.getFriends().clear());
         repoPrietenii.findAll().forEach(p -> leagaPrieteni(utilizatori, p));
         return utilizatori;
@@ -64,7 +69,7 @@ public class ReteaService {
         // Supplier: stie sa creeze exceptia, dar o creeaza doar daca utilizatorul lipseste
         Supplier<ServiceException> eroare =
                 () -> new ServiceException("Prietenia " + p + " are un utilizator care nu exista!");
-        // * cautam in lista primita, nu cu findOne: din baza de date findOne ar da un alt obiect decat cel din lista
+        // cautam in lista primita, nu cu findOne: din baza de date findOne ar da un alt obiect decat cel din lista
         Utilizator u1 = cautaIn(utilizatori, p.getIdUtilizator1()).orElseThrow(eroare);
         Utilizator u2 = cautaIn(utilizatori, p.getIdUtilizator2()).orElseThrow(eroare);
         u1.getFriends().add(u2);
@@ -77,7 +82,7 @@ public class ReteaService {
      * @return an Optional with the user from the list, Optional.empty() if there is no user with that id
      */
     private Optional<Utilizator> cautaIn(List<Utilizator> utilizatori, Long id) {
-        // * findFirst intoarce Optional: primul utilizator cu id-ul dat, daca exista
+        // findFirst intoarce Optional: primul utilizator cu id-ul dat, daca exista
         return utilizatori.stream()
                 .filter(u -> u.getId().equals(id))
                 .findFirst();
@@ -94,8 +99,30 @@ public class ReteaService {
      */
     public Utilizator adaugaUtilizator(String firstName, String lastName) {
         Utilizator u = new Utilizator(firstName, lastName);
-        // * fara setId: save pune pe u id-ul generat de stocare (baza de date sau repo-ul din memorie/fisier)
+        // fara setId: save pune pe u id-ul generat de stocare (baza de date sau repo-ul din memorie/fisier)
         repoUtilizatori.save(u);
+        return u;
+    }
+
+    /**
+     * Changes the name of an existing user; the friendships stay the same
+     *
+     * @param id the id of the user
+     * @param firstName the new first name
+     * @param lastName the new last name
+     * @return the user with the new name
+     * @throws ServiceException if there is no user with that id
+     * @throws domain.validators.ValidationException if the new name is not valid
+     * @throws repository.RepositoryException if the data cannot be persisted
+     */
+    public Utilizator modificaUtilizator(Long id, String firstName, String lastName) {
+        // * lipsea de la Lab5: update exista in repo-uri, dar nu era folosit de nicio optiune din meniu
+        // * un utilizator nou, cu id-ul celui vechi; prietenii nu se pierd, retea() ii reface din repo-ul de prietenii
+        Utilizator u = new Utilizator(firstName, lastName);
+        u.setId(id);
+        // * contractul update: null = modificat, entitatea = nu exista utilizatorul cu id-ul acesta
+        if (repoUtilizatori.update(u) != null)
+            throw new ServiceException("Nu exista utilizatorul cu id-ul " + id + "!");
         return u;
     }
 
@@ -109,15 +136,15 @@ public class ReteaService {
      */
     public Utilizator stergeUtilizator(Long id) {
         gasesteUtilizator(id);
-        // * stergem explicit prieteniile, in service (nu ON DELETE CASCADE): merge la fel pt MEMORY, FILE, DATABASE
-        // * le luam din repo-ul de prietenii: din baza de date utilizatorul vine fara lista de prieteni
-        // * intai strangem id-urile intr-o lista, apoi stergem (stergerea in timpul parcurgerii repo-ului din memorie da ConcurrentModificationException)
+        // stergem explicit prieteniile, in service (nu ON DELETE CASCADE): merge la fel pt MEMORY, FILE, DATABASE
+        // le luam din repo-ul de prietenii: din baza de date utilizatorul vine fara lista de prieteni
+        // intai strangem id-urile intr-o lista, apoi stergem (stergerea in timpul parcurgerii repo-ului din memorie da ConcurrentModificationException)
         List<Tuple<Long, Long>> prieteniileLui = repoPrietenii.stream()
                 .filter(p -> p.getIdUtilizator1().equals(id) || p.getIdUtilizator2().equals(id))
                 .map(Prietenie::getId)
                 .collect(Collectors.toList());
         prieteniileLui.forEach(repoPrietenii::delete);
-        // * utilizatorul se sterge dupa prietenii: in baza de date cheia straina nu lasa stergerea unui utilizator cu prietenii
+        // utilizatorul se sterge dupa prietenii: in baza de date cheia straina nu lasa stergerea unui utilizator cu prietenii
         return repoUtilizatori.delete(id);
     }
 
@@ -135,7 +162,7 @@ public class ReteaService {
         gasesteUtilizator(id2);
         if (repoPrietenii.save(new Prietenie(id1, id2)) != null)
             throw new ServiceException("Prietenia exista deja!");
-        // * listele de prieteni nu se mai modifica aici: retea() le reface din repo-ul de prietenii
+        // listele de prieteni nu se mai modifica aici: retea() le reface din repo-ul de prietenii
     }
 
     /**
@@ -150,7 +177,7 @@ public class ReteaService {
         Prietenie p = new Prietenie(id1, id2);
         if (repoPrietenii.delete(p.getId()) == null)
             throw new ServiceException("Nu exista prietenie intre " + id1 + " si " + id2 + "!");
-        // * la fel ca la adaugare: listele de prieteni le reface retea()
+        // la fel ca la adaugare: listele de prieteni le reface retea()
     }
 
     /**
@@ -158,7 +185,7 @@ public class ReteaService {
      * @throws repository.RepositoryException if the data cannot be read
      */
     public Iterable<Utilizator> getUtilizatori() { // pt afisarea in UI prin repo
-        // * reteaua, nu direct findAll: din baza de date utilizatorii vin fara prieteni
+        // reteaua, nu direct findAll: din baza de date utilizatorii vin fara prieteni
         return retea();
     }
 
@@ -169,12 +196,59 @@ public class ReteaService {
      * @throws repository.RepositoryException if the data cannot be read
      */
     public List<Utilizator> cautaUtilizatori(Predicate<Utilizator> criteriu) {
-        // * filtram reteaua, nu repo-ul (findAll cu Predicate): criteriile cu prieteni au nevoie de listele de prieteni
+        // filtram reteaua, nu repo-ul (findAll cu Predicate): criteriile cu prieteni au nevoie de listele de prieteni
         // comparatorul e construit, nu scris de mana: intai dupa nume, la egalitate dupa prenume
         return retea().stream()
                 .filter(criteriu)
                 .sorted(Comparator.comparing(Utilizator::getLastName).thenComparing(Utilizator::getFirstName))
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Returns one page of users; only the database repo can do this
+     *
+     * @param pageable which page (from 0) and how many users are on a page
+     * @return the users on the page and the total number of users (an empty page if the page is after the last one)
+     * @throws IllegalArgumentException if the page number is negative or the page size is not positive
+     * @throws ServiceException if the users repo cannot return pages (repository.type is not DATABASE)
+     * @throws repository.RepositoryException if the data cannot be read
+     */
+    public Page<Utilizator> getUtilizatoriPePagina(Pageable pageable) {
+        verificaPagina(pageable);
+        // * instanceof cu variabila (Java 16, ca la seminar): verifica tipul si face cast-ul intr-un singur pas
+        // * service-ul afla doar ca repo-ul stie sa pagineze, nu ca e cel din baza de date
+        if (!(repoUtilizatori instanceof PagingRepository<Long, Utilizator> repoPaginat))
+            throw new ServiceException("Paginarea merge doar cu repository.type=DATABASE!");
+        return repoPaginat.findAllOnPage(pageable);
+    }
+
+    /**
+     * Returns one page of friends of a user; only the database repo can do this
+     *
+     * @param id the id of the user
+     * @param pageable which page (from 0) and how many friends are on a page
+     * @return the friends on the page and the total number of friends (an empty page if the page is after the last one)
+     * @throws IllegalArgumentException if the page number is negative or the page size is not positive
+     * @throws ServiceException if there is no user with that id, or the friendships repo cannot return pages
+     * @throws repository.RepositoryException if the data cannot be read
+     */
+    public Page<Utilizator> getPrieteniPePagina(Long id, Pageable pageable) {
+        verificaPagina(pageable);
+        if (!(repoPrietenii instanceof PrietenieRepository repoPaginat))
+            throw new ServiceException("Paginarea merge doar cu repository.type=DATABASE!");
+        // * utilizator inexistent: mesaj clar; un utilizator fara prieteni da o pagina goala
+        gasesteUtilizator(id);
+        return repoPaginat.findFriendsOnPage(id, pageable);
+    }
+
+    /**
+     * @param pageable the page that is checked
+     * @throws IllegalArgumentException if pageable is null, the page number is negative or the page size is not positive
+     */
+    private static void verificaPagina(Pageable pageable) {
+        // * paginile se numara de la 0; o pagina dupa ultima e voie (da o pagina goala)
+        if (pageable == null || pageable.getPageNumber() < 0 || pageable.getPageSize() <= 0)
+            throw new IllegalArgumentException("pagina invalida: numarul paginii trebuie sa fie >= 0, iar marimea paginii > 0!");
     }
 
     /**
@@ -221,7 +295,7 @@ public class ReteaService {
     private List<Set<Utilizator>> comunitati() {
         // pt fiecare utilizator calculam comunitatea lui; utilizatorii din aceeasi comunitate dau acelasi Set
         // distinct pastreaza o singura data fiecare comunitate, deci cate raman = nr comunitati
-        // * comunitatile se calculeaza pe retea, unde utilizatorii au prietenii legati
+        // comunitatile se calculeaza pe retea, unde utilizatorii au prietenii legati
         return retea().stream()
                 .map(this::comunitateaLui)
                 .distinct()

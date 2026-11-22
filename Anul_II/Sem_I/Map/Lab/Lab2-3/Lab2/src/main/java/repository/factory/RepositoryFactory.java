@@ -37,7 +37,7 @@ public class RepositoryFactory {
         // InMemoryRepository::new = referinta la constructor, inseamna v -> new InMemoryRepository<>(v)
         // lambda-urile doar descriu cum se creeaza repo-ul; fisierul se citeste abia la apply (lazy)
         this.creatoriUtilizatori = Map.of(
-                // * utilizatorii au repo propriu in memorie, care genereaza id-ul
+                // utilizatorii au repo propriu in memorie, care genereaza id-ul
                 RepositoryType.MEMORY, UtilizatorInMemoryRepository::new,
                 RepositoryType.FILE, v -> new UtilizatorFileRepository(v, getProperty("file.utilizatori")),
                 RepositoryType.DATABASE, v -> new UtilizatorDbRepository(v, getProperty("db.url"),

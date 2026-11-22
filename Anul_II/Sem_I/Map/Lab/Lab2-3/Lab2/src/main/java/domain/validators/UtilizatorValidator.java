@@ -19,7 +19,7 @@ public class UtilizatorValidator implements Validator<Utilizator> {
             throw new ValidationException("Utilizatorul nu poate fi null!");
 
         StringBuilder errors = new StringBuilder();
-        // * id null e voie: utilizatorul nou nu are inca id, il primeste la save (de la baza de date)
+        // id null e voie: utilizatorul nou nu are inca id, il primeste la save (de la baza de date)
         if (u.getId() != null && u.getId() <= 0)
             errors.append("id invalid; ");
         if (!esteNumeValid(u.getFirstName()))

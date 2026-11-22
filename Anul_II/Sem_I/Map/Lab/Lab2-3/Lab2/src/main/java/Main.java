@@ -28,7 +28,7 @@ public class Main {
      * @param args cmd args (we don't use them)
      */
     public static void main(String[] args) {
-        // * pornirea poate da erori pt config gresit, linie corupta, baza de date oprita
+        // pornirea poate da erori pt config gresit, linie corupta, baza de date oprita
         try {
             // config
             Properties config = incarcaConfiguratie("/config.properties");
@@ -36,7 +36,7 @@ public class Main {
 
             // regula noua de validare scrisa ca lambda, fara clasa noua si fara sa modificam UtilizatorValidator
             Validator<Utilizator> lungimeNume = u -> {
-                // * 50, nu 20: la demo trebuie sa incapa numele cu '); DROP TABLE users; --
+                // 50, nu 20: la demo trebuie sa incapa numele cu '); DROP TABLE users; --
                 if (u.getFirstName().length() > 50 || u.getLastName().length() > 50)
                     throw new ValidationException("prenumele si numele au cel mult 50 de caractere;");
             };
@@ -50,11 +50,31 @@ public class Main {
                     factory.createPrietenieRepository(new PrietenieValidator());
 
             ReteaService service = new ReteaService(repoUtilizatori, repoPrietenii);
-            Consola consola = new Consola(service);
+            // * marimea paginii: din config.properties
+            Consola consola = new Consola(service, marimePagina(config));
             consola.run();
         } catch (RepositoryException | ServiceException e) {
-            // * fara UnsupportedOperationException: repo-urile DB sunt implementate, nu mai arunca
+            // fara UnsupportedOperationException: repo-urile DB sunt implementate, nu mai arunca
             System.out.println("Aplicatia nu poate porni: " + e.getMessage());
+        }
+    }
+
+    /**
+     * reads the page size from the config
+     *
+     * @param config the properties read from config.properties
+     * @return the value of page.size
+     * @throws RepositoryException if page.size is missing or is not a number
+     */
+    private static int marimePagina(Properties config) {
+        // * ca la cheile din RepositoryFactory: cheie lipsa sau gresita = mesaj clar la pornire
+        String value = config.getProperty("page.size");
+        if (value == null || value.isBlank())
+            throw new RepositoryException("Lipseste cheia page.size din config.properties");
+        try {
+            return Integer.parseInt(value.trim());
+        } catch (NumberFormatException e) {
+            throw new RepositoryException("page.size trebuie sa fie un numar: " + value, e);
         }
     }
 

@@ -20,7 +20,7 @@ public class UtilizatorInMemoryRepository extends InMemoryRepository<Long, Utili
      */
     @Override
     protected Long genereazaId() {
-        // * urmatorulId din service, mutat aici: stocarea genereaza id-ul
+        // urmatorulId din service, mutat aici: stocarea genereaza id-ul
         return stream()
                 .map(Utilizator::getId)
                 .reduce(0L, Long::max) + 1;

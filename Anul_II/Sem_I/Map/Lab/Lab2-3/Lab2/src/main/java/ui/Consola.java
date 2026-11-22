@@ -6,9 +6,12 @@ import domain.validators.ValidationException;
 import service.ReteaService;
 import service.ServiceException;
 import repository.RepositoryException;
+import util.paging.Page;
+import util.paging.Pageable;
 
 import java.util.Scanner;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
@@ -18,12 +21,16 @@ public class Consola {
 
     private final ReteaService service;
     private final Scanner scanner = new Scanner(System.in);
+    private final int marimePagina;
 
     /**
      * @param service used for operations
+     * @param marimePagina how many users are shown on a page (page.size from config.properties)
      */
-    public Consola(ReteaService service) {
+    public Consola(ReteaService service, int marimePagina) {
         this.service = service;
+        // * marimea paginii vine din config, prin Main
+        this.marimePagina = marimePagina;
     }
 
     /**
@@ -60,6 +67,15 @@ public class Consola {
                     case "8":
                         cautaUtilizatori();
                         break;
+                    case "9":
+                        modificaUtilizator();
+                        break;
+                    case "10":
+                        afiseazaUtilizatoriPePagini();
+                        break;
+                    case "11":
+                        afiseazaPrieteniPePagini();
+                        break;
                     case "0":
                         ruleaza = false;
                         break;
@@ -69,11 +85,15 @@ public class Consola {
             } catch (ValidationException | ServiceException e) {
                 System.out.println("Eroare: " + e.getMessage());
             } catch (RepositoryException e) {   // Prindem si din repo
-                // * mesajul spune ce s-a intamplat (ex: baza de date oprita, constrangere incalcata), fara stack trace
+                // mesajul spune ce s-a intamplat (ex: baza de date oprita, constrangere incalcata), fara stack trace
                 System.out.println("Eroare la stocarea datelor: " + e.getMessage());
             }
             catch (NumberFormatException e) {
                 System.out.println("Eroare: id-ul trebuie sa fie un numar!");
+            }
+            catch (IllegalArgumentException e) {
+                // * dupa NumberFormatException, care e tot o IllegalArgumentException; ex: page.size <= 0
+                System.out.println("Eroare: " + e.getMessage());
             }
         }
     }
@@ -87,6 +107,9 @@ public class Consola {
         System.out.println("6. Numar de comunitati");
         System.out.println("7. Cea mai sociabila comunitate");
         System.out.println("8. Cauta utilizatorii dupa nume");
+        System.out.println("9. Modifica utilizator");
+        System.out.println("10. Utilizatorii, pe pagini");
+        System.out.println("11. Prietenii unui utilizator, pe pagini");
         System.out.println("0. Iesire");
         System.out.print("Optiune: ");
     }
@@ -97,6 +120,15 @@ public class Consola {
         System.out.print("Nume: ");
         String lastName = scanner.nextLine().trim();
         System.out.println("Adaugat: " + service.adaugaUtilizator(firstName, lastName));
+    }
+
+    private void modificaUtilizator() {
+        Long id = citesteId("Id utilizator: ");
+        System.out.print("Prenume nou: ");
+        String firstName = scanner.nextLine().trim();
+        System.out.print("Nume nou: ");
+        String lastName = scanner.nextLine().trim();
+        System.out.println("Modificat: " + service.modificaUtilizator(id, firstName, lastName));
     }
 
     private void stergeUtilizator() {
@@ -148,5 +180,55 @@ public class Consola {
         System.out.println(titlu + ":");
         // System.out::println = referinta la metoda unui obiect anume (u -> System.out.println(u))
         utilizatori.forEach(System.out::println);
+    }
+
+    private void afiseazaUtilizatoriPePagini() {
+        // * service::getUtilizatoriPePagina = referinta la metoda unui obiect anume (pageable -> service.getUtilizatoriPePagina(pageable))
+        navigheaza("Utilizatorii", service::getUtilizatoriPePagina);
+    }
+
+    private void afiseazaPrieteniPePagini() {
+        Long id = citesteId("Id utilizator: ");
+        // * lambda foloseste id-ul, o variabila locala effectively final
+        navigheaza("Prietenii utilizatorului " + id, pageable -> service.getPrieteniPePagina(id, pageable));
+    }
+
+    private void navigheaza(String titlu, Function<Pageable, Page<Utilizator>> cerePagina) {
+        // * cerePagina aduce o pagina (de utilizatori sau de prieteni), deci navigarea e scrisa o singura data
+        int pagina = 0;
+        while (true) {
+            // * la fiecare pas cerem pagina din nou: numarul de pagini e mereu cel din baza de date
+            Page<Utilizator> page = cerePagina.apply(new Pageable(pagina, marimePagina));
+            int totalPagini = numarPagini(page.getTotalNumberOfElements());
+            System.out.println(titlu + " - Pagina " + (pagina + 1) + " din " + totalPagini + ":");
+            if (page.getTotalNumberOfElements() == 0)
+                System.out.println("  (niciunul)");
+            page.getElementsOnPage().forEach(u -> System.out.println("  " + u));
+            System.out.print("n = urmatoarea, p = precedenta, 0 = inapoi la meniu: ");
+            switch (scanner.nextLine().trim()) {
+                case "n":
+                    if (pagina + 1 < totalPagini)
+                        pagina++;
+                    else
+                        System.out.println("Este ultima pagina.");
+                    break;
+                case "p":
+                    if (pagina > 0)
+                        pagina--;
+                    else
+                        System.out.println("Este prima pagina.");
+                    break;
+                case "0":
+                    return;
+                default:
+                    System.out.println("Comanda invalida!");
+            }
+        }
+    }
+
+    private int numarPagini(int totalElemente) {
+        // * impartire rotunjita in sus: 7 utilizatori, cate 3 pe pagina -> 3 pagini
+        // * fara elemente (ex: un utilizator fara prieteni) tot o pagina, goala: "Pagina 1 din 1"
+        return Math.max(1, (totalElemente + marimePagina - 1) / marimePagina);
     }
 }

@@ -52,7 +52,7 @@ public class UtilizatorFileRepository extends AbstractFileRepository<Long, Utili
      */
     @Override
     protected Long genereazaId() {
-        // * ca la UtilizatorInMemoryRepository: id-ul il genereaza stocarea, nu service-ul
+        // ca la UtilizatorInMemoryRepository: id-ul il genereaza stocarea, nu service-ul
         return stream()
                 .map(Utilizator::getId)
                 .reduce(0L, Long::max) + 1;

@@ -64,7 +64,7 @@ public class InMemoryRepository<ID, E extends Entity<ID>> implements Repository<
 
         if (entity == null)
             throw new IllegalArgumentException("entitatea nu poate fi null!");
-        // * id-ul il genereaza stocarea, nu service-ul (ca baza de date)
+        // id-ul il genereaza stocarea, nu service-ul (ca baza de date)
         if (entity.getId() == null)
             entity.setId(genereazaId());
         validator.validate(entity);
@@ -113,7 +113,7 @@ public class InMemoryRepository<ID, E extends Entity<ID>> implements Repository<
      * @throws IllegalArgumentException always, if the method is not overridden
      */
     protected ID genereazaId() {
-        // * pas care poate fi suprascris de subclase (ca extractEntity din AbstractFileRepository)
+        // pas care poate fi suprascris de subclase (ca extractEntity din AbstractFileRepository)
         throw new IllegalArgumentException("id-ul nu poate fi null!");
     }
 }
