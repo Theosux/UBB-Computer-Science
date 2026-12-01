@@ -204,15 +204,15 @@ public class Consola {
             if (page.getTotalNumberOfElements() == 0)
                 System.out.println("  (niciunul)");
             page.getElementsOnPage().forEach(u -> System.out.println("  " + u));
-            System.out.print("n = urmatoarea, p = precedenta, 0 = inapoi la meniu: ");
+            System.out.print("1 = urmatoarea, 2 = precedenta, 0 = inapoi la meniu: ");
             switch (scanner.nextLine().trim()) {
-                case "n":
+                case "1":
                     if (pagina + 1 < totalPagini)
                         pagina++;
                     else
                         System.out.println("Este ultima pagina.");
                     break;
-                case "p":
+                case "2":
                     if (pagina > 0)
                         pagina--;
                     else

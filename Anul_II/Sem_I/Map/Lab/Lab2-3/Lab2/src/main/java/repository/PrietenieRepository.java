@@ -10,7 +10,7 @@ import util.paging.Pageable;
  * A friendships repo that can also return the friends of a user page by page
  */
 public interface PrietenieRepository extends Repository<Tuple<Long, Long>, Prietenie> {
-    // * ca MovieRepository de la seminar: interfata pt o operatie in plus, implementata doar de repo-ul din baza de date
+    // * din nou, interfata cu o metoda in plus, pt repo-ul de baza de date
 
     /**
      * @param userId the id of the user, not null

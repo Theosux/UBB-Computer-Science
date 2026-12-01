@@ -11,7 +11,7 @@ import util.paging.Pageable;
  * @param <E> the type of the entity saved in the repo
  */
 public interface PagingRepository<ID, E extends Entity<ID>> extends Repository<ID, E> {
-    // * extinde Repository: are tot CRUD-ul, plus o metoda; repo-urile care nu pagineaza raman doar Repository
+    // * extinde Repository + o metoda; daca un repo nu pagineaza devine Repository normal
 
     /**
      * @param pageable which page and how many entities are on a page, not null
