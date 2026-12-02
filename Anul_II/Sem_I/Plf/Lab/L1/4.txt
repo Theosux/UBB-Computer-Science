@@ -1,0 +1,29 @@
+a)
+			| b1b2..bm					, daca n = 0
+			|
+sumaV(a1..an, b1..bm) = | a1a2..an					, daca m = 0
+			|
+                        |(a1 + b1) (+) sumaV(a2..an, b2..bm)		, altfel
+b)
+
+		| ∅							, daca n = 0
+		|
+atomi(l1..ln) = | l1 (+) atomi(l2..ln)					, daca l1 este atom
+		|
+		| atomi(l1) (+) atomi(l2..ln)				, altfel
+
+c)
+		       | col							, daca n = 0
+		       |
+invSecv(l1..ln, col) = | invSecv(l2..ln, l1 (+) col)				, daca l1 este atom
+		       |
+		       | col (+) (invSecv(l1, ∅) (+) invSecv(l2..ln, ∅)		, altfel
+
+inversare(l1..ln) = invSecv(l1..ln, ∅)
+
+d)
+		| -inf				, daca n = 0
+		|
+maxim(l1..ln) = | max(l1, maxim(l2..ln)		, daca l1 este numar
+		|
+		| maxim(l2..ln)			, altfel
