@@ -93,3 +93,6 @@ Anul_II/Sem_I/Map/Sem/Seminar3prof/
 
 # Seminar starter code
 Anul_II/Sem_I/Map/Sem/Seminar8-TODOs/
+
+# Compiled Lisp
+*.fasl
