@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<!-- fereastra principala: stanga utilizatorii, dreapta utilizatorul curent (prieteni + cereri) -->
+<BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="controller.UtilizatorController"
+            prefWidth="980" prefHeight="600">
+    <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
+    <top>
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <padding><Insets bottom="12"/></padding>
+            <Label text="Retea de socializare" style="-fx-font-size: 20px; -fx-font-weight: bold;"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button text="Adauga utilizator" onAction="#onAdauga"/>
+            <Button fx:id="butonModifica" text="Modifica" onAction="#onModifica"/>
+            <Button fx:id="butonSterge" text="Sterge" onAction="#onSterge"/>
+        </HBox>
+    </top>
+    <center>
+        <HBox spacing="16">
+            <VBox spacing="8" HBox.hgrow="ALWAYS">
+                <Label text="Utilizatori" style="-fx-font-weight: bold;"/>
+                <TableView fx:id="tabelUtilizatori" VBox.vgrow="ALWAYS">
+                    <placeholder><Label text="Niciun utilizator"/></placeholder>
+                    <columns>
+                        <TableColumn sortable="false" fx:id="coloanaId" text="ID" prefWidth="60"/>
+                        <TableColumn sortable="false" fx:id="coloanaPrenume" text="PRENUME" prefWidth="160"/>
+                        <TableColumn sortable="false" fx:id="coloanaNume" text="NUME" prefWidth="160"/>
+                    </columns>
+                    <columnResizePolicy>
+                        <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                    </columnResizePolicy>
+                </TableView>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Button fx:id="butonAnterioara" text="‹ Anterioara" onAction="#onAnterioara"/>
+                    <Label fx:id="etichetaPagina"/>
+                    <Button fx:id="butonUrmatoarea" text="Urmatoarea ›" onAction="#onUrmatoarea"/>
+                </HBox>
+            </VBox>
+            <VBox spacing="8" HBox.hgrow="ALWAYS">
+                <Label fx:id="etichetaCurent" text="Utilizator curent: (selecteaza un utilizator din tabel)"
+                       style="-fx-font-weight: bold;"/>
+                <VBox fx:id="panouCurent" spacing="8" VBox.vgrow="ALWAYS">
+                    <Label text="Prieteni"/>
+                    <TableView fx:id="tabelPrieteni" prefHeight="150" VBox.vgrow="ALWAYS">
+                        <placeholder><Label text="Niciun prieten"/></placeholder>
+                        <columns>
+                            <TableColumn sortable="false" fx:id="coloanaIdPrieten" text="ID" prefWidth="60"/>
+                            <TableColumn sortable="false" fx:id="coloanaPrenumePrieten" text="PRENUME" prefWidth="160"/>
+                            <TableColumn sortable="false" fx:id="coloanaNumePrieten" text="NUME" prefWidth="160"/>
+                        </columns>
+                        <columnResizePolicy>
+                            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                        </columnResizePolicy>
+                    </TableView>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Button fx:id="butonPrieteniAnterioara" text="‹ Anterioara" onAction="#onPrieteniAnterioara"/>
+                        <Label fx:id="etichetaPaginaPrieteni"/>
+                        <Button fx:id="butonPrieteniUrmatoarea" text="Urmatoarea ›" onAction="#onPrieteniUrmatoarea"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button fx:id="butonStergePrietenie" text="Sterge prietenia" onAction="#onStergePrietenie"/>
+                    </HBox>
+                    <Label text="Cereri de prietenie primite"/>
+                    <TableView fx:id="tabelCereri" prefHeight="150" VBox.vgrow="ALWAYS">
+                        <placeholder><Label text="Nicio cerere primita"/></placeholder>
+                        <columns>
+                            <TableColumn sortable="false" fx:id="coloanaIdCerere" text="ID" prefWidth="50"/>
+                            <TableColumn sortable="false" fx:id="coloanaExpeditor" text="DE LA" prefWidth="150"/>
+                            <TableColumn sortable="false" fx:id="coloanaStatus" text="STATUS" prefWidth="90"/>
+                            <TableColumn sortable="false" fx:id="coloanaData" text="DATA" prefWidth="130"/>
+                        </columns>
+                        <columnResizePolicy>
+                            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                        </columnResizePolicy>
+                    </TableView>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Button fx:id="butonAccepta" text="Accepta" onAction="#onAccepta"/>
+                        <Button fx:id="butonRespinge" text="Respinge" onAction="#onRespinge"/>
+                    </HBox>
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label text="Trimite cerere catre:"/>
+                        <TextField fx:id="campDestinatar" promptText="id utilizator" prefWidth="110" onAction="#onTrimiteCerere"/>
+                        <Button text="Trimite cererea" onAction="#onTrimiteCerere"/>
+                    </HBox>
+                </VBox>
+            </VBox>
+        </HBox>
+    </center>
+</BorderPane>

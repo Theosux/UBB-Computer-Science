@@ -23,7 +23,7 @@ import java.util.List;
  * The users can also be read page by page
  */
 public class UtilizatorDbRepository implements PagingRepository<Long, Utilizator> {
-    // * PagingRepository extinde Repository, deci repo-ul ramane si un Repository (factory-ul nu se schimba)
+    // PagingRepository extinde Repository, deci repo-ul ramane si un Repository (factory-ul nu se schimba)
 
     private final Validator<Utilizator> validator;
     private final String url;
@@ -182,11 +182,11 @@ public class UtilizatorDbRepository implements PagingRepository<Long, Utilizator
     public Page<Utilizator> findAllOnPage(Pageable pageable) {
         if (pageable == null)
             throw new IllegalArgumentException("pageable nu poate fi null!");
-        // * o singura conexiune pt cele doua interogari (count si pagina), ca la seminar
+        // o singura conexiune pt cele doua interogari (count si pagina), ca la seminar
         try (Connection connection = DriverManager.getConnection(url, user, password)) {
             int total = count(connection);
             List<Utilizator> users = new ArrayList<>();
-            // * daca nu exista utilizatori, nu mai cerem pagina
+            // daca nu exista utilizatori, nu mai cerem pagina
             if (total > 0)
                 users = findAllOnPage(connection, pageable);
             return new Page<>(users, total);
@@ -201,10 +201,10 @@ public class UtilizatorDbRepository implements PagingRepository<Long, Utilizator
      * @throws SQLException if the query fails
      */
     private int count(Connection connection) throws SQLException {
-        // * conexiunea nu e in try-with-resources aici: o inchide metoda care a deschis-o
+        // conexiunea nu e in try-with-resources aici: o inchide metoda care a deschis-o
         try (PreparedStatement ps = connection.prepareStatement("SELECT COUNT(*) FROM users");
              ResultSet rs = ps.executeQuery()) {
-            // * COUNT(*) da mereu exact un rand; PostgreSQL numeste coloana "count"
+            // COUNT(*) da mereu exact un rand; PostgreSQL numeste coloana "count"
             rs.next();
             return rs.getInt("count");
         }
@@ -218,11 +218,11 @@ public class UtilizatorDbRepository implements PagingRepository<Long, Utilizator
      */
     private List<Utilizator> findAllOnPage(Connection connection, Pageable pageable) throws SQLException {
         List<Utilizator> users = new ArrayList<>();
-        // * paginarea o face baza de date: LIMIT = cate randuri, OFFSET = cate randuri sare
-        // * ORDER BY id: fara o ordine fixa, aceeasi pagina ar putea da alte randuri la fiecare cerere
+        // paginarea o face baza de date: LIMIT = cate randuri, OFFSET = cate randuri sare
+        // ORDER BY id: fara o ordine fixa, aceeasi pagina ar putea da alte randuri la fiecare cerere
         try (PreparedStatement ps = connection.prepareStatement("SELECT * FROM users ORDER BY id LIMIT ? OFFSET ?")) {
             ps.setInt(1, pageable.getPageSize());
-            // * pagina 0 sare 0 randuri, pagina 1 sare pageSize randuri, ...
+            // pagina 0 sare 0 randuri, pagina 1 sare pageSize randuri, ...
             ps.setInt(2, pageable.getPageNumber() * pageable.getPageSize());
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next())
@@ -240,7 +240,7 @@ public class UtilizatorDbRepository implements PagingRepository<Long, Utilizator
      * @return the user described by the row
      * @throws SQLException if a column doesn't exist
      */
-    static Utilizator dinRand(ResultSet rs) throws SQLException { // * fara private: o foloseste si PrietenieDbRepository (acelasi pachet)
+    static Utilizator dinRand(ResultSet rs) throws SQLException { // fara private: o foloseste si PrietenieDbRepository (acelasi pachet)
         // un rand din tabel devine un Utilizator (scris o singura data, folosit de findOne si findAll)
         Utilizator u = new Utilizator(rs.getString("first_name"), rs.getString("last_name"));
         u.setId(rs.getLong("id"));

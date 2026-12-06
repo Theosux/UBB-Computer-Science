@@ -25,7 +25,7 @@ import java.util.List;
  * The friends of a user can also be read page by page
  */
 public class PrietenieDbRepository implements PrietenieRepository {
-    // * PrietenieRepository = Repository<Tuple<Long, Long>, Prietenie> + findFriendsOnPage
+    // PrietenieRepository = Repository<Tuple<Long, Long>, Prietenie> + findFriendsOnPage
 
     private final Validator<Prietenie> validator;
     private final String url;
@@ -180,7 +180,7 @@ public class PrietenieDbRepository implements PrietenieRepository {
     public Page<Utilizator> findFriendsOnPage(Long userId, Pageable pageable) {
         if (userId == null || pageable == null)
             throw new IllegalArgumentException("id-ul si pageable nu pot fi null!");
-        // * ca la utilizatori: count si pagina pe aceeasi conexiune
+        // ca la utilizatori: count si pagina pe aceeasi conexiune
         try (Connection connection = DriverManager.getConnection(url, user, password)) {
             int total = countFriends(connection, userId);
             List<Utilizator> prieteni = new ArrayList<>();
@@ -199,7 +199,7 @@ public class PrietenieDbRepository implements PrietenieRepository {
      * @throws SQLException if the query fails
      */
     private int countFriends(Connection connection, Long userId) throws SQLException {
-        // * prietenia e salvata o singura data (id1 < id2), deci utilizatorul poate fi in id1 sau in id2
+        // prietenia e salvata o singura data (id1 < id2), deci utilizatorul poate fi in id1 sau in id2
         String sql = "SELECT COUNT(*) FROM friendships WHERE id1 = ? OR id2 = ?";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setLong(1, userId);
@@ -219,8 +219,8 @@ public class PrietenieDbRepository implements PrietenieRepository {
      * @throws SQLException if the query fails
      */
     private List<Utilizator> findFriendsOnPage(Connection connection, Long userId, Pageable pageable) throws SQLException {
-        // * un singur SELECT: JOIN aduce din users datele prietenului, pt fiecare prietenie a utilizatorului
-        // * prietenul e celalalt capat al prieteniei: u.id e id1 sau id2, dar nu e utilizatorul insusi
+        // un singur SELECT: JOIN aduce din users datele prietenului, pt fiecare prietenie a utilizatorului
+        // prietenul e celalalt capat al prieteniei: u.id e id1 sau id2, dar nu e utilizatorul insusi
         String sql = "SELECT u.id, u.first_name, u.last_name " +
                 "FROM friendships f JOIN users u ON u.id = f.id1 OR u.id = f.id2 " +
                 "WHERE (f.id1 = ? OR f.id2 = ?) AND u.id <> ? " +
@@ -230,11 +230,11 @@ public class PrietenieDbRepository implements PrietenieRepository {
             ps.setLong(1, userId);
             ps.setLong(2, userId);
             ps.setLong(3, userId);
-            // * paginat in SQL, nu in Java: baza de date trimite doar randurile paginii
+            // paginat in SQL, nu in Java: baza de date trimite doar randurile paginii
             ps.setInt(4, pageable.getPageSize());
             ps.setInt(5, pageable.getPageNumber() * pageable.getPageSize());
             try (ResultSet rs = ps.executeQuery()) {
-                // * randul are coloanele unui utilizator, deci refolosim dinRand din UtilizatorDbRepository
+                // randul are coloanele unui utilizator, deci refolosim dinRand din UtilizatorDbRepository
                 while (rs.next())
                     prieteni.add(UtilizatorDbRepository.dinRand(rs));
             }

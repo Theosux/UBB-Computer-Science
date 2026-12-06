@@ -15,7 +15,7 @@ public class Page<E> {
      * @param totalNumberOfElements the number of elements on all the pages
      */
     public Page(Iterable<E> elementsOnPage, int totalNumberOfElements) {
-        // * totalul e pentru toate paginile: din el se calculeaza "Pagina x din y"
+        // totalul e pentru toate paginile: din el se calculeaza "Pagina x din y"
         this.elementsOnPage = elementsOnPage;
         this.totalNumberOfElements = totalNumberOfElements;
     }

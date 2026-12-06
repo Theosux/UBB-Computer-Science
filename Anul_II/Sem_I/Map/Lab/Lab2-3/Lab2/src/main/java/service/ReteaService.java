@@ -8,6 +8,10 @@ import repository.PrietenieRepository;
 import repository.Repository;
 import util.paging.Page;
 import util.paging.Pageable;
+import utils.events.ChangeEventType;
+import utils.events.EntityChangeEvent;
+import utils.observer.Observable;
+import utils.observer.Observer;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -23,11 +27,15 @@ import java.util.stream.Collectors;
 /**
  * The logic of the social network, the friend lists of the users are rebuilt from the friendships repo
  * With the database repos, the users and the friends of a user can also be read page by page
+ * The service is Observable: the observers are notified after every change
  */
-public class ReteaService {
+public class ReteaService implements Observable<EntityChangeEvent> {
+    // * Observable = service-ul isi anunta observatorii dupa fiecare modificare
 
     private final Repository<Long, Utilizator> repoUtilizatori;
     private final Repository<Tuple<Long, Long>, Prietenie> repoPrietenii;
+    // * observatorii, service-ul ii stie doar ca Observer
+    private final List<Observer<EntityChangeEvent>> observers = new ArrayList<>();
 
     /**
      * Creates the service and builds the network once, to check that the friendships are consistent with the users
@@ -101,6 +109,8 @@ public class ReteaService {
         Utilizator u = new Utilizator(firstName, lastName);
         // fara setId: save pune pe u id-ul generat de stocare (baza de date sau repo-ul din memorie/fisier)
         repoUtilizatori.save(u);
+        // * anuntam observatorii dupa ce modificarea a reusit
+        notifyObservers(new EntityChangeEvent(ChangeEventType.ADD, u));
         return u;
     }
 
@@ -116,13 +126,14 @@ public class ReteaService {
      * @throws repository.RepositoryException if the data cannot be persisted
      */
     public Utilizator modificaUtilizator(Long id, String firstName, String lastName) {
-        // * lipsea de la Lab5: update exista in repo-uri, dar nu era folosit de nicio optiune din meniu
-        // * un utilizator nou, cu id-ul celui vechi; prietenii nu se pierd, retea() ii reface din repo-ul de prietenii
+        // lipsea de la Lab5: update exista in repo-uri, dar nu era folosit de nicio optiune din meniu
+        // un utilizator nou, cu id-ul celui vechi; prietenii nu se pierd, retea() ii reface din repo-ul de prietenii
         Utilizator u = new Utilizator(firstName, lastName);
         u.setId(id);
-        // * contractul update: null = modificat, entitatea = nu exista utilizatorul cu id-ul acesta
+        // contractul update: null = modificat, entitatea = nu exista utilizatorul cu id-ul acesta
         if (repoUtilizatori.update(u) != null)
             throw new ServiceException("Nu exista utilizatorul cu id-ul " + id + "!");
+        notifyObservers(new EntityChangeEvent(ChangeEventType.UPDATE, u));
         return u;
     }
 
@@ -145,7 +156,10 @@ public class ReteaService {
                 .collect(Collectors.toList());
         prieteniileLui.forEach(repoPrietenii::delete);
         // utilizatorul se sterge dupa prietenii: in baza de date cheia straina nu lasa stergerea unui utilizator cu prietenii
-        return repoUtilizatori.delete(id);
+        Utilizator sters = repoUtilizatori.delete(id);
+        // * cererile lui le sterge baza de date (ON DELETE CASCADE)
+        notifyObservers(new EntityChangeEvent(ChangeEventType.DELETE, sters));
+        return sters;
     }
 
     /**
@@ -160,8 +174,10 @@ public class ReteaService {
     public void adaugaPrietenie(Long id1, Long id2) {
         gasesteUtilizator(id1);
         gasesteUtilizator(id2);
-        if (repoPrietenii.save(new Prietenie(id1, id2)) != null)
+        Prietenie p = new Prietenie(id1, id2);
+        if (repoPrietenii.save(p) != null)
             throw new ServiceException("Prietenia exista deja!");
+        notifyObservers(new EntityChangeEvent(ChangeEventType.ADD, p));
         // listele de prieteni nu se mai modifica aici: retea() le reface din repo-ul de prietenii
     }
 
@@ -177,6 +193,7 @@ public class ReteaService {
         Prietenie p = new Prietenie(id1, id2);
         if (repoPrietenii.delete(p.getId()) == null)
             throw new ServiceException("Nu exista prietenie intre " + id1 + " si " + id2 + "!");
+        notifyObservers(new EntityChangeEvent(ChangeEventType.DELETE, p));
         // la fel ca la adaugare: listele de prieteni le reface retea()
     }
 
@@ -215,8 +232,8 @@ public class ReteaService {
      */
     public Page<Utilizator> getUtilizatoriPePagina(Pageable pageable) {
         verificaPagina(pageable);
-        // * instanceof cu variabila (Java 16, ca la seminar): verifica tipul si face cast-ul intr-un singur pas
-        // * service-ul afla doar ca repo-ul stie sa pagineze, nu ca e cel din baza de date
+        // instanceof cu variabila (Java 16, ca la seminar): verifica tipul si face cast-ul intr-un singur pas
+        // service-ul afla doar ca repo-ul stie sa pagineze, nu ca e cel din baza de date
         if (!(repoUtilizatori instanceof PagingRepository<Long, Utilizator> repoPaginat))
             throw new ServiceException("Paginarea merge doar cu repository.type=DATABASE!");
         return repoPaginat.findAllOnPage(pageable);
@@ -236,7 +253,7 @@ public class ReteaService {
         verificaPagina(pageable);
         if (!(repoPrietenii instanceof PrietenieRepository repoPaginat))
             throw new ServiceException("Paginarea merge doar cu repository.type=DATABASE!");
-        // * utilizator inexistent: mesaj clar; un utilizator fara prieteni da o pagina goala
+        // utilizator inexistent: mesaj clar; un utilizator fara prieteni da o pagina goala
         gasesteUtilizator(id);
         return repoPaginat.findFriendsOnPage(id, pageable);
     }
@@ -246,7 +263,7 @@ public class ReteaService {
      * @throws IllegalArgumentException if pageable is null, the page number is negative or the page size is not positive
      */
     private static void verificaPagina(Pageable pageable) {
-        // * paginile se numara de la 0; o pagina dupa ultima e voie (da o pagina goala)
+        // paginile se numara de la 0; o pagina dupa ultima e voie (da o pagina goala)
         if (pageable == null || pageable.getPageNumber() < 0 || pageable.getPageSize() <= 0)
             throw new IllegalArgumentException("pagina invalida: numarul paginii trebuie sa fie >= 0, iar marimea paginii > 0!");
     }
@@ -346,5 +363,30 @@ public class ReteaService {
                 maxim = Math.max(maxim, 1 + celMaiLungDrum(prieten, vizitati));
         vizitati.remove(u);
         return maxim;
+    }
+
+    /**
+     * @param observer the observer that will be notified after every change
+     */
+    @Override
+    public void addObserver(Observer<EntityChangeEvent> observer) {
+        observers.add(observer);
+    }
+
+    /**
+     * @param observer the observer that will not be notified anymore
+     */
+    @Override
+    public void removeObserver(Observer<EntityChangeEvent> observer) {
+        observers.remove(observer);
+    }
+
+    /**
+     * @param event the event sent to all the registered observers
+     */
+    @Override
+    public void notifyObservers(EntityChangeEvent event) {
+        // * fiecare observator face ce are de facut in update
+        observers.forEach(observer -> observer.update(event));
     }
 }

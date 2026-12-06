@@ -1,33 +1,54 @@
+package ui;
+
+import controller.MessageAlert;
+import controller.UtilizatorController;
+import domain.CererePrietenie;
 import domain.Prietenie;
 import domain.Tuple;
 import domain.Utilizator;
+import domain.validators.CererePrietenieValidator;
 import domain.validators.PrietenieValidator;
 import domain.validators.UtilizatorValidator;
 import domain.validators.ValidationException;
 import domain.validators.Validator;
+import javafx.application.Application;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Scene;
+import javafx.stage.Stage;
 import repository.Repository;
 import repository.RepositoryException;
 import repository.factory.RepositoryFactory;
+import service.CererePrietenieService;
 import service.ReteaService;
 import service.ServiceException;
-import ui.Consola;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
 
 /**
- * Main class
+ * The JavaFX application: reads the config, gets the repos from the factory, builds the services,
+ * loads the main window and gives the services to its controller
  */
-public class Main {
+public class StartApplication extends Application {
+    // * inlocuieste Main si consola
 
     /**
-     * Reads the config, gets the repos from the factory and starts the console
-     * If the app cannot start, a message is printed
-     *
      * @param args cmd args (we don't use them)
      */
     public static void main(String[] args) {
+        // * launch porneste JavaFX, care apeleaza start
+        launch(args);
+    }
+
+    /**
+     * Called by JavaFX after launch; if the app cannot start, a message is shown
+     *
+     * @param stage the main window, created by JavaFX
+     * @throws IOException if the fxml file of the main window cannot be loaded
+     */
+    @Override
+    public void start(Stage stage) throws IOException {
         // pornirea poate da erori pt config gresit, linie corupta, baza de date oprita
         try {
             // config
@@ -48,14 +69,26 @@ public class Main {
                     factory.createUtilizatorRepository(validatorUtilizatori);
             Repository<Tuple<Long, Long>, Prietenie> repoPrietenii =
                     factory.createPrietenieRepository(new PrietenieValidator());
+            // * repo-ul pt cereri
+            Repository<Long, CererePrietenie> repoCereri =
+                    factory.createCererePrietenieRepository(new CererePrietenieValidator());
 
             ReteaService service = new ReteaService(repoUtilizatori, repoPrietenii);
-            // * marimea paginii: din config.properties
-            Consola consola = new Consola(service, marimePagina(config));
-            consola.run();
+            // * service-ul de cereri are nevoie de toate cele trei repo-uri
+            CererePrietenieService serviceCereri =
+                    new CererePrietenieService(repoUtilizatori, repoPrietenii, repoCereri);
+
+            // * load creeaza fereastra din fxml si controllerul ei
+            FXMLLoader loader = new FXMLLoader(StartApplication.class.getResource("/views/utilizatori-view.fxml"));
+            stage.setScene(new Scene(loader.load()));
+            // * controllerul primeste service-urile prin setter
+            UtilizatorController controller = loader.getController();
+            controller.setService(service, serviceCereri, marimePagina(config));
+            stage.setTitle("Retea de socializare");
+            stage.show();
         } catch (RepositoryException | ServiceException e) {
-            // fara UnsupportedOperationException: repo-urile DB sunt implementate, nu mai arunca
-            System.out.println("Aplicatia nu poate porni: " + e.getMessage());
+            // * null = inca nu exista fereastra parinte
+            MessageAlert.showErrorMessage(null, "Aplicatia nu poate porni: " + e.getMessage());
         }
     }
 
@@ -67,7 +100,7 @@ public class Main {
      * @throws RepositoryException if page.size is missing or is not a number
      */
     private static int marimePagina(Properties config) {
-        // * ca la cheile din RepositoryFactory: cheie lipsa sau gresita = mesaj clar la pornire
+        // ca la cheile din RepositoryFactory: cheie lipsa sau gresita = mesaj clar la pornire
         String value = config.getProperty("page.size");
         if (value == null || value.isBlank())
             throw new RepositoryException("Lipseste cheia page.size din config.properties");
@@ -88,7 +121,7 @@ public class Main {
     private static Properties incarcaConfiguratie(String resursa) {
         // getResourceAsStream cauta fisierul in classpath, try-with-resources il inchide singur
 
-        try (InputStream in = Main.class.getResourceAsStream(resursa)) {
+        try (InputStream in = StartApplication.class.getResourceAsStream(resursa)) {
             if (in == null)
                 throw new RepositoryException("Nu exista fisierul de configurare " + resursa);
             Properties config = new Properties();

@@ -13,7 +13,7 @@ public class Pageable {
      * @param pageSize how many elements are on a page
      */
     public Pageable(int pageNumber, int pageSize) {
-        // * doar retine cererea; valorile gresite (pagina < 0, marime <= 0) le verifica service-ul
+        // doar retine cererea; valorile gresite (pagina < 0, marime <= 0) le verifica service-ul
         this.pageNumber = pageNumber;
         this.pageSize = pageSize;
     }
