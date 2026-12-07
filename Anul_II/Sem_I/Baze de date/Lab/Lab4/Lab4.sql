@@ -2,12 +2,11 @@ USE Restaurante;
 GO
 
 -- Lab 4: re-proiectare BD
--- relatiile alese (8 tabele distincte):
+-- relatiile alese:
 --   Mese - Rezervari              1:N  ->  N:1
 --   CategoriiProduse - Produse    1:N  ->  M:N
 --   Restaurante - Furnizori       M:N  ->  1:N
 --   Clienti - Recenzii            1:N  ->  1:1
-
 
 -- 0. pregatire
 
