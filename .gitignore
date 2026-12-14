@@ -101,6 +101,8 @@ Anul_II/Sem_I/Map/Lab/Lab2-3/untitled/
 
 # Compiled Lisp
 *.fasl
+*.ofasl
+*.64ofasl
 
 # Shortcuts
 *.lnk
