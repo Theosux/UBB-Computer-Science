@@ -12,6 +12,7 @@
    ((equal (car arb) x) (list (car arb)))
    ((apare (cadr arb) x) (cons (car arb) (cale (cadr arb) x)))
    ((apare (caddr arb) x) (cons (car arb) (cale (caddr arb) x)))
+   (t nil)
   )
 )
 
