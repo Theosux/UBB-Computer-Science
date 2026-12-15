@@ -1,0 +1,31 @@
+parcurg_st - merge prin lista si pastreaza nodurile (cu nr. lor de subarbori) pana se termina subarborele stang
+				  | (/)							, daca m = 0
+				  |
+parcurg_st(l1 l2 .. lm, nv, nm) = | (/)							, daca nv = nm + 1
+				  |
+				  | l1 (+) l2 (+) parcurg_st(l3..lm, nv+1, nm+l2)	, altfel
+
+stang - intoarce subarborele stang (sare peste radacina si nr. ei de subarbori)
+stang(l1 l2 .. lm) = parcurg_st(l3 .. lm, 0, 0)
+
+
+
+
+parcurg_dr - sare peste subarborele stang si intoarce ce ramane din lista, adica subarborele drept
+				  | (/)							, daca m = 0
+				  |
+parcurg_dr(l1 l2 .. lm, nv, nm) = | l1 l2 .. lm						, daca nv = nm + 1
+				  |
+				  | parcurg_dr(l3 .. lm, nv+1, nm+l2)			, altfel
+
+drept - intoarce subarborele drept
+drept(l1 l2 .. lm) = parcurg_dr(l3 .. lm, 0, 0)
+
+
+
+nivelK - intoarce lista nodurilor de pe nivelul k (radacina e pe nivelul 0)
+			 | (/)								, daca m = 0
+			 |
+nivelK(l1 l2 .. lm, k) = | (l1)								, daca k = 0
+			 |
+			 | nivelK(stang(l1 .. lm), k-1) (+) nivelK(drept(l1 .. lm), k-1)	, altfel

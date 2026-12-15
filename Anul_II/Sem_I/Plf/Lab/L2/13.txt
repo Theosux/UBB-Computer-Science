@@ -1,0 +1,18 @@
+apare - verifica daca x apare in arbore
+		  | fals				, daca arborele e vid
+		  |
+apare(r s d, x) = | adevarat				, daca r = x
+		  |
+		  | apare(s, x) sau apare(d, x)		, altfel
+
+
+cale - intoarce drumul de la radacina pana la nodul x (vida daca x nu e in arbore)
+		 | (/)					, daca arborele e vid
+		 |
+		 | (r)					, daca r = x
+		 |
+cale(r s d, x) = | r (+) cale(s, x)			, daca apare(s, x)
+		 |
+		 | r (+) cale(d, x)			, daca apare(d, x)
+		 |
+		 | (/)					, altfel

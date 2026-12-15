@@ -1,4 +1,5 @@
 a)
+sumaV - aduna doi vectori element cu element, daca unul e mai scurt raman elementele celuilalt
 			| b1b2..bm					, daca n = 0
 			|
 sumaV(a1..an, b1..bm) = | a1a2..an					, daca m = 0
@@ -7,6 +8,7 @@ sumaV(a1..an, b1..bm) = | a1a2..an					, daca m = 0
 
 b)
 
+atomi - intoarce toti atomii din lista, de pe orice nivel, in aceeasi ordine
 		| ∅							, daca n = 0
 		|
 atomi(l1..ln) = | l1 (+) atomi(l2..ln)					, daca l1 este atom
@@ -15,6 +17,7 @@ atomi(l1..ln) = | l1 (+) atomi(l2..ln)					, daca l1 este atom
 
 
 c)
+invSecv - inverseaza fiecare secventa continua de atomi, col tine secventa curenta deja inversata
 		       | col							, daca n = 0
 		       |
 invSecv(l1..ln, col) = | invSecv(l2..ln, l1 (+) col)				, daca l1 este atom
@@ -22,10 +25,12 @@ invSecv(l1..ln, col) = | invSecv(l2..ln, l1 (+) col)				, daca l1 este atom
 		       | col (+) (invSecv(l1, ∅) (+) invSecv(l2..ln, ∅))	, altfel
 
 
+inversare - functia principala, porneste invSecv cu col vida
 inversare(l1..ln) = invSecv(l1..ln, ∅)
 
 
 d)
+maxim - intoarce cel mai mare numar de pe nivelul superficial, atomii care nu sunt numere sunt sariti
 		| -inf				, daca n = 0
 		|
 maxim(l1..ln) = | max(l1, maxim(l2..ln))	, daca l1 este numar
