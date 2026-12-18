@@ -27,3 +27,4 @@
 
 ; (apare '(A (B) (C (D) (E))) 'D)              T
 ; (apare '(A (B) (C (D) (E))) 'X)              NIL
+; (cale '(A (B (D (E) (F (G (H) (I)))))(C (J) (K (L (M (N (Q))))))) 'M)    A C K L M

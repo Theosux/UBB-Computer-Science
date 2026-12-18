@@ -11,7 +11,7 @@ b)
 
 atomi - intoarce toti atomii din lista, de pe orice nivel, in aceeasi ordine
 
-		| ∅							, daca n = 0
+		| (/)							, daca n = 0
 		|
 atomi(l1..ln) = | l1 (+) atomi(l2..ln)					, daca l1 este atom
 		|

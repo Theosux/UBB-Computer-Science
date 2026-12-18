@@ -7,7 +7,7 @@ apare(r s d, x) = | adevarat				, daca r = x
 		  | apare(s, x) sau apare(d, x)		, altfel
 
 
-cale - intoarce drumul de la radacina pana la nodul x (vida daca x nu e in arbore)
+cale - intoarce drumul de la radacina pana la nodul x
 
 		 | (/)					, daca arborele e vid
 		 |

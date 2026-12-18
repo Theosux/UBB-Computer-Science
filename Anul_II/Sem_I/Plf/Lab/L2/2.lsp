@@ -30,6 +30,17 @@
   )
 )
 
+(defun numarare (arb k)
+  (cond
+   ((null arb) k)
+   (t(+ (+ (numarare (drept arb) (+ k 1)))(+ ( numarare(stang arb) 0))))
+  )
+)
+
+(defun nrDr (arb)
+  (numarare (drept arb) 0))
+
+
 ;Teste
 ; (nivelK '(A 2 B 0 C 2 D 0 E 0) 0)                     (A)
 ; (nivelK '(A 2 B 0 C 2 D 0 E 0) 1)                     (B C)
@@ -39,3 +50,4 @@
 ; (nivelK '(a 2 b 2 c 1 i 0 f 1 g 0 d 2 e 0 h 0) 3)     (I G)
 ; (nivelK '(A 1 B 1 C 0) 2)                             (C)
 ; (nivelK '(A 0) 0)                                     (A)
+; (nivelK '(A 2 B 1 D 2 E 0 F 1 G 2 H 0 I 0 C 2 J 0 K 1 L 1 M 1 N 2 Q 0 P 0) 3)       (E F L)
